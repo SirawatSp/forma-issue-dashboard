@@ -19,12 +19,23 @@
   </header>
   <main class="wrap">
     <header class="hero">
-      <div><h1>Issue dashboard</h1><p id="hero-scope">Open an issue export to review assignments and follow-ups.</p></div>
-      <div class="snapshot" id="snapshot-box" hidden><small>Forma snapshot</small><time id="snapshot"></time></div>
+      <div><h1>Issue dashboard</h1><p id="hero-scope">Unlock the latest export to review assignments and follow-ups.</p></div>
+      <div class="snapshot" id="snapshot-box" hidden><small id="snapshot-label">Latest export</small><time id="snapshot"></time></div>
     </header>
+    <section class="panel import-panel" aria-labelledby="unlock-title">
+      <h2 id="unlock-title">Unlock the latest export</h2>
+      <p class="hint">Choose the private snapshot key. The issue records open in this browser.</p>
+      <form id="unlock-form" class="file-form unlock-form">
+        <label><span>Snapshot key</span>
+          <input id="snapshot-key" type="file" accept=".key">
+        </label>
+        <button type="submit" class="neutral unlock-button">Unlock export</button>
+      </form>
+      <p id="unlock-feedback" class="hint file-feedback" role="status"></p>
+    </section>
     <section class="panel import-panel" aria-labelledby="import-title">
       <div>
-        <h2 id="import-title">Open a Forma export</h2>
+        <h2 id="import-title">Open another export</h2>
         <p class="hint">Choose an Issue Summary Excel export or a saved dashboard HTML file. The browser reads it on this device.</p>
       </div>
       <form id="file-form" class="file-form">
@@ -36,7 +47,7 @@
         </label>
         <button type="submit" class="neutral">Open export</button>
       </form>
-      <p id="import-feedback" class="hint" role="status"></p>
+      <p id="import-feedback" class="hint file-feedback" role="status"></p>
     </section>
     <div id="dashboard-content" hidden>
     <div class="scope-bar">

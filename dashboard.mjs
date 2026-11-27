@@ -1,5 +1,7 @@
 import { parseFormaWorkbook } from './forma-import.mjs';
 import { parseBuildingCodes, parseSavedDashboard } from './snapshot.mjs';
+import { latestSnapshot } from './latest-snapshot.mjs';
+import { unlockSnapshot } from './sealed-snapshot.mjs';
 
 let snapshot = null;
 let buildings = [];
@@ -483,6 +485,15 @@ function populateBuildings() {
   byId('building-filter').replaceChildren(option('', 'All buildings'), ...buildingGroups().map(group => option(group, group)));
 }
 
+function showSnapshotTime(exportedAt, label) {
+  byId('snapshot-label').textContent = label;
+  byId('snapshot').dateTime = exportedAt;
+  byId('snapshot').textContent = new Intl.DateTimeFormat('en-GB', {
+    dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Bangkok',
+  }).format(new Date(exportedAt)) + ' ICT';
+  byId('snapshot-box').hidden = false;
+}
+
 function openSnapshot(next) {
   snapshot = next;
   buildings = next.trackedBuildings.length ? next.trackedBuildings
@@ -500,14 +511,15 @@ function openSnapshot(next) {
   byId('project-link').hidden = !next.projectUrl;
   if (next.projectUrl) byId('project-link').href = next.projectUrl;
   else byId('project-link').removeAttribute('href');
-  byId('snapshot').dateTime = next.exportedAt;
-  byId('snapshot').textContent = new Intl.DateTimeFormat('en-GB', {
-    dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Bangkok',
-  }).format(new Date(next.exportedAt)) + ' ICT';
-  byId('snapshot-box').hidden = false;
+  showSnapshotTime(next.exportedAt, 'Forma snapshot');
   byId('source-file').textContent = next.workbook;
   byId('search').value = '';
   byId('building-codes').value = next.trackedBuildings.join(', ');
+  try {
+    localStorage.setItem(buildingPreference, byId('building-codes').value);
+  } catch {
+    // The current snapshot still works without browser storage.
+  }
   document.querySelector('[data-scope="tracked"]').hidden = !next.trackedBuildings.length;
   Object.assign(state, { scope: next.trackedBuildings.length ? 'tracked' : 'all', building: '',
     status: '', deadline: '', search: '', sort: 'number', direction: -1, page: 0 });
@@ -518,22 +530,45 @@ function openSnapshot(next) {
   render();
 }
 
-function showImportFeedback(text, error = false) {
-  const feedback = byId('import-feedback');
+function showFileFeedback(id, text, error = false) {
+  const feedback = byId(id);
   feedback.textContent = text;
   feedback.dataset.error = String(error);
+}
+
+async function openLatestExport(event) {
+  event.preventDefault();
+  const input = byId('snapshot-key');
+  const key = input.files[0];
+  if (!key) {
+    showFileFeedback('unlock-feedback', 'Choose the private snapshot key.', true);
+    return;
+  }
+  const submit = event.currentTarget.querySelector('button[type="submit"]');
+  submit.disabled = true;
+  showFileFeedback('unlock-feedback', 'Unlocking the export…');
+  try {
+    const next = await unlockSnapshot(latestSnapshot, await key.text());
+    openSnapshot(next);
+    showFileFeedback('unlock-feedback', num.format(next.issues.length) + ' issues loaded.');
+  } catch (error) {
+    showFileFeedback('unlock-feedback', error.message || 'This export could not be unlocked.', true);
+  } finally {
+    input.value = '';
+    submit.disabled = false;
+  }
 }
 
 async function importExport(event) {
   event.preventDefault();
   const file = byId('export-file').files[0];
   if (!file) {
-    showImportFeedback('Choose a Forma issue export or a dashboard file.', true);
+    showFileFeedback('import-feedback', 'Choose a Forma issue export or a dashboard file.', true);
     return;
   }
   const submit = event.currentTarget.querySelector('button[type="submit"]');
   submit.disabled = true;
-  showImportFeedback('Reading the export on this device…');
+  showFileFeedback('import-feedback', 'Reading the export on this device…');
   try {
     let next;
     if (/\.xlsx$/i.test(file.name)) {
@@ -546,14 +581,9 @@ async function importExport(event) {
       throw new Error('Choose a Forma Issue Summary .xlsx or a saved .html dashboard.');
     }
     openSnapshot(next);
-    try {
-      localStorage.setItem(buildingPreference, next.trackedBuildings.join(', '));
-    } catch {
-      // The snapshot still works on this page when browser storage is disabled.
-    }
-    showImportFeedback(num.format(next.issues.length) + (next.issues.length === 1 ? ' issue loaded.' : ' issues loaded.'));
+    showFileFeedback('import-feedback', num.format(next.issues.length) + (next.issues.length === 1 ? ' issue loaded.' : ' issues loaded.'));
   } catch (error) {
-    showImportFeedback(error.message || 'This export could not be opened.', true);
+    showFileFeedback('import-feedback', error.message || 'This export could not be opened.', true);
   } finally {
     submit.disabled = false;
   }
@@ -564,6 +594,8 @@ try {
 } catch {
   // The user can enter the building codes without browser storage.
 }
+showSnapshotTime(latestSnapshot.exportedAt, 'Latest export');
+byId('unlock-form').addEventListener('submit', openLatestExport);
 byId('file-form').addEventListener('submit', importExport);
 byId('filters').addEventListener('submit', event => event.preventDefault());
 byId('search').addEventListener('input', event => applyFilters({ search: event.target.value }));

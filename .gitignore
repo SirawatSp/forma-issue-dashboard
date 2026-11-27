@@ -2,6 +2,7 @@
 *.xlsm
 *.xls
 *.csv
+*.key
 *.json
 *.html
 !index.html

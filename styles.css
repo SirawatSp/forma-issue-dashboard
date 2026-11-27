@@ -109,9 +109,12 @@ h1 { font: 400 clamp(38px, 5.15vw, 66px)/.99 var(--serif); letter-spacing: -.052
   background: #eef2eb; color: var(--ink); padding: 4px 7px; font: inherit; cursor: pointer;
 }
 .file-form button { min-height: 39px; }
-#import-feedback:not(:empty) { margin-top: 10px; }
-#import-feedback:empty { display: none; }
-#import-feedback[data-error="true"] { color: var(--red); }
+.unlock-form { grid-template-columns: minmax(180px, 360px) auto; justify-content: start; }
+.unlock-button:not(:disabled) { color: #fff; background: var(--green); border-color: var(--green); }
+.unlock-button:hover:not(:disabled) { background: #184e36; }
+.file-feedback:not(:empty) { margin-top: 10px; }
+.file-feedback:empty { display: none; }
+.file-feedback[data-error="true"] { color: var(--red); }
 .building-bars { display: grid; gap: 2px; margin-top: 14px; }
 .building-line {
   display: grid; grid-template-columns: minmax(95px, 128px) minmax(0, 1fr) 35px; align-items: center; gap: 8px;
