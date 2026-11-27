@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <title>Forma Issue Dashboard</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./dashboard.mjs"></script>
+</head>
+<body>
+<header class="line-header">
+    <div class="wrap masthead">
+      <div class="identity"><span class="mark" aria-hidden="true">FI</span><div><strong id="project-name">Forma Issues</strong><small id="project-assignee">Autodesk Forma</small></div></div>
+      <a class="forma-link" id="project-link" hidden target="_blank" rel="noopener noreferrer">Open Forma ↗</a>
+    </div>
+  </header>
+  <main class="wrap">
+    <header class="hero">
+      <div><h1>Issue dashboard</h1><p id="hero-scope">Open an issue export to review assignments and follow-ups.</p></div>
+      <div class="snapshot" id="snapshot-box" hidden><small>Forma snapshot</small><time id="snapshot"></time></div>
+    </header>
+    <section class="panel import-panel" aria-labelledby="import-title">
+      <div>
+        <h2 id="import-title">Open a Forma export</h2>
+        <p class="hint">Choose an Issue Summary Excel export or a saved dashboard HTML file. The browser reads it on this device.</p>
+      </div>
+      <form id="file-form" class="file-form">
+        <label><span>Tracked building codes</span>
+          <input id="building-codes" type="text" placeholder="Optional for Excel, separated by commas" autocomplete="off">
+        </label>
+        <label><span>Export file</span>
+          <input id="export-file" type="file" accept=".xlsx,.html,.htm">
+        </label>
+        <button type="submit" class="neutral">Open export</button>
+      </form>
+      <p id="import-feedback" class="hint" role="status"></p>
+    </section>
+    <div id="dashboard-content" hidden>
+    <div class="scope-bar">
+      <div class="scope-switch" role="group" aria-label="Issue scope">
+        <button type="button" data-scope="tracked" aria-pressed="true">Tracked buildings</button>
+        <button type="button" data-scope="all" aria-pressed="false">All assigned</button>
+      </div>
+      <p id="scope-count" class="scope-text" aria-live="polite"></p>
+    </div>
+    <section class="metrics" id="metrics" aria-label="Issue totals in this view"></section>
+    <div class="overview">
+      <section class="panel" aria-labelledby="building-title">
+        <h2 id="building-title">Issues by building</h2>
+        <p class="hint">Select a building or open the shared issues.</p>
+        <div id="building-bars" class="building-bars"></div>
+      </section>
+      <section class="panel" aria-labelledby="status-title">
+        <h2 id="status-title">Status breakdown</h2>
+        <div class="status-contents">
+          <div id="status-ring" class="ring" aria-hidden="true">
+            <div class="ring-center"><span id="closure-rate">—</span><small>closed</small></div>
+          </div>
+          <div id="status-legend" class="status-legend"></div>
+        </div>
+        <div class="date-actions" id="date-actions" aria-label="Active issues by due date"></div>
+      </section>
+    </div>
+    <section class="panel directory" id="register" aria-labelledby="register-title">
+      <div class="directory-head"><h2 id="register-title">Issue register</h2><p id="issue-count" class="hint" aria-live="polite"></p></div>
+      <form class="filters" id="filters" role="search" aria-label="Filter issues">
+        <label><span>Search</span><input id="search" type="search" placeholder="Issue ID, title or drawing"></label>
+        <label><span>Building</span><select id="building-filter"></select></label>
+        <label><span>Forma status</span><select id="status-filter"></select></label>
+        <label><span>Due date</span><select id="date-filter">
+          <option value="">Any due date</option><option value="overdue">Overdue</option>
+          <option value="soon">Due today or next 7 days</option><option value="undated">No due date · active</option>
+        </select></label>
+        <button type="button" id="reset" class="neutral">Clear filters</button>
+      </form>
+      <div class="table-scroll" role="region" aria-label="Scrollable issue register" tabindex="0">
+        <table>
+          <thead><tr>
+            <th scope="col"><button type="button" data-sort="number">ID</button></th>
+            <th scope="col"><button type="button" data-sort="title">Issue</button></th>
+            <th scope="col"><button type="button" data-sort="group">Building</button></th>
+            <th scope="col"><button type="button" data-sort="status">Forma status</button></th>
+            <th scope="col"><span class="column-label">Follow-up</span></th>
+            <th scope="col"><button type="button" data-sort="due">Due date</button></th>
+            <th scope="col"><button type="button" data-sort="updated">Updated</button></th>
+          </tr></thead>
+          <tbody id="issue-rows"></tbody>
+        </table>
+      </div>
+      <div class="page-nav"><span id="page-label" aria-live="polite"></span><div class="page-buttons">
+        <button class="neutral" type="button" id="previous">Previous</button><button class="neutral" type="button" id="next">Next</button>
+      </div></div>
+    </section>
+    <section class="note-transfer" id="note-transfer" aria-labelledby="note-transfer-title">
+      <div>
+        <h2 class="note-transfer-title" id="note-transfer-title">Follow-up notes</h2>
+        <p class="hint">Export a copy for another browser. Import keeps notes already saved here.</p>
+      </div>
+      <div class="note-transfer-actions">
+        <button class="neutral" type="button" id="export-notes">Export notes</button>
+        <button class="neutral" type="button" id="import-notes">Import notes</button>
+        <input type="file" id="note-transfer-file" accept=".json,application/json" hidden>
+      </div>
+      <p id="note-transfer-feedback" class="follow-up-feedback note-transfer-feedback" role="status"></p>
+    </section>
+    <footer class="source">
+      <details><summary>How issues are counted</summary><p>Numbers come from the Forma Issue Summary export for the selected assignee. Building codes come from the title, location, description or linked drawing. Issues with shared or conflicting references appear once in Shared / verify. Selecting a building also shows shared issues that reference it. Overdue and upcoming dates are measured on the snapshot date.</p></details>
+      <span id="source-file"></span>
+    </footer>
+    </div>
+  </main>
+
+  <dialog id="issue-detail" aria-labelledby="detail-title">
+    <div class="detail-head">
+      <div><p id="detail-number" class="detail-tag"></p><h2 id="detail-title"></h2></div>
+      <form method="dialog"><button type="submit" class="neutral" autofocus>Close</button></form>
+    </div>
+    <dl id="detail-grid" class="detail-grid"></dl>
+    <form id="follow-up-form" class="follow-up-form" aria-labelledby="follow-up-heading">
+      <h3 id="follow-up-heading">Follow-up</h3>
+      <p class="hint">Your updates are stored in this browser.</p>
+      <label>Working status
+        <input id="follow-up-status" type="text" placeholder="Waiting for review" autocomplete="off">
+      </label>
+      <label>Solution or next step
+        <textarea id="follow-up-solution" rows="3" placeholder="Describe the solution or the next action"></textarea>
+      </label>
+      <div class="follow-up-actions">
+        <button type="submit" class="follow-up-save">Save follow-up</button>
+        <p id="follow-up-feedback" class="follow-up-feedback" role="status"></p>
+      </div>
+    </form>
+    <p class="detail-desc" id="detail-description"></p>
+    <div class="detail-actions"><a class="forma-link" id="detail-link" target="_blank" rel="noopener noreferrer">Open issue in Forma ↗</a></div>
+  </dialog>
+</body>
+</html>

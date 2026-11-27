@@ -1,0 +1,7 @@
+*.xlsx
+*.xlsm
+*.xls
+*.csv
+*.json
+*.html
+!index.html
